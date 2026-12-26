@@ -6,7 +6,7 @@ description: Test generation, execution, and traceability rules for the sdd-flow
 # SDD Testing Rules
 
 ## 核心约束
-1. 每个 spec 场景（`#### Scenario: Sx`）必须在 `.sdd/test-plan.json` 有条目；非 manual 必须有测试引用或证据；manual 必须写 `manualReason`。`sdd test` 会强制校验。
+1. 每个 spec 场景（`#### Scenario: Sx`）必须在 `.sdd/test-plan.json` 有条目；非 manual 必须有测试引用或证据；manual 必须写 `manualReason` 且经用户同意（`--approved-by-user`）。`sdd test` 会强制校验。
 2. 测试名必须带场景标记，如 `[S1] toggles dark mode`，脚本靠该标记把结果映射回场景。
 3. TDD：先写测试并确认失败（红），再写实现让测试通过（绿）。禁止先写实现再补测试。
 4. 禁止削弱断言、跳过测试、改测试以迁就错误实现；失败先定位根因。
@@ -19,7 +19,7 @@ description: Test generation, execution, and traceability rules for the sdd-flow
 | 跨模块协作 / 持久化 / 服务集成 | integration | 同上 |
 | 接口契约 / HTTP 错误分支 | api | 项目框架集成测试或真实 HTTP 请求测试脚本 |
 | 浏览器交互流程 | e2e | chrome-devtools-mcp 走查 + `sdd evidence` 登记 |
-| 确实无法自动化 | manual | `sdd mark-manual <ID> --reason "..."` |
+| 确实无法自动化 | manual | `sdd mark-manual <ID> --reason "..." --approved-by-user`（需先征得用户同意） |
 
 ## 各类型做法
 ### 单元 / 集成 / API
@@ -33,7 +33,8 @@ description: Test generation, execution, and traceability rules for the sdd-flow
 ### 前端 E2E（chrome-devtools-mcp）
 - 前提：MCP 提供 chrome-devtools 工具（navigate_page / take_snapshot / click / fill / evaluate_script / take_screenshot / list_network_requests / get_console_message 等，以实际可用工具名为准）。
 - 流程：启动应用（`sdd.config.json` 的 `e2e.startCommand` / `e2e.baseUrl`）→ 按场景 GIVEN/WHEN/THEN 逐步操作 → 截图落盘 → 检查 console 无报错、关键 network 请求成功 → `sdd evidence <ID> --type e2e --result pass --artifact <截图路径> --note "<步骤摘要>"`；失败则 `--result fail` 并附证据。
-- 降级：chrome-devtools-mcp 不可用 → 用项目测试框架写带 `[Sx]` 标记的 E2E 测试；仍不可自动化 → `sdd mark-manual <ID> --reason "<原因>"`。
+- 降级：chrome-devtools-mcp 不可用 → 用项目测试框架写带 `[Sx]` 标记的 E2E 测试；仍不可自动化 → 先向用户说明原因并征得同意，再执行 `sdd mark-manual <ID> --reason "<原因>" --approved-by-user`。
+- **manual 滥用防护**：未经用户同意不得标记 manual；脚本要求必须传 `--approved-by-user`，否则返回 `manual_not_approved`。
 - 证据文件必须先落盘为真实文件，`sdd evidence` 会校验存在并复制到 `.sdd/evidence/<ID>/`。
 
 ## 失败处理循环

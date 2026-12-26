@@ -101,6 +101,7 @@ test('report generates markdown and archive moves change locally', async () => {
   assert.ok(md.includes('toggles theme'));
   assert.ok(md.includes('需要真实扬声器'));
   assert.ok(md.includes('green'));
+  assert.ok(md.includes('需用户确认'));
   const arc = await run(['archive', '--local'], dir);
   assert.equal(arc.code, 0);
   assert.equal(arc.json.ok, true);

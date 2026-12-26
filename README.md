@@ -15,8 +15,9 @@
 
 - **需求澄清前置**：模型先找不清晰点与边界条件，与你问答澄清后写出结构化 PRD；PRD 校验要求无未勾选的待确认项、各章节非空
 - **唯一人工确认点**：确认 PRD 后，spec 生成与实现测试全自动推进，不再逐步打扰
-- **场景强制映射**：spec 中每个 `#### Scenario: Sx` 必须映射到带 `[Sx]` 标记的可执行测试或显式 `manual`（附原因），脚本强制校验
-- **TDD 闭环**：先写测试（红）→ 最小实现（绿）→ `sdd test` 循环修复（默认最多 5 轮，超限进入 blocked）→ lint/typecheck/build 门禁
+- **场景强制映射**：spec 中每个 `#### Scenario: Sx` 必须映射到带 `[Sx]` 标记的可执行测试或显式 `manual`（附原因且需用户同意，`--approved-by-user`），脚本强制校验
+- **TDD 闭环**：先写测试（红）→ 最小实现（绿）→ `sdd test` 循环修复（默认最多 5 轮，超限进入 blocked）→ lint/typecheck/build 门禁；门禁失败会退回 `testing` 强制重跑测试
+- **阶段守卫与前置校验**：`sdd test` 仅允许在实现/测试阶段运行，先做 spec 结构与 coverage 校验（失败不消耗迭代）；`evidence`/`mark-manual` 同样有阶段限制
 - **前端 E2E**：支持 chrome-devtools-mcp 实时走查并通过 `sdd evidence` 登记证据；不可用时降级到项目测试框架或 manual
 - **确定性内核**：零依赖 Node CLI（Node >= 18），状态迁移、校验、完成判定只认脚本 JSON 输出；agent 不能自报"测试通过"
 - **OpenSpec 兼容**：产物落在 `openspec/changes/<name>/`，归档优先调用 `openspec archive` 合并 delta specs
@@ -119,7 +120,8 @@ prd_draft → awaiting_prd_approval ──人工确认──► implementing ⇄
 | `sdd archive [--local]` | 归档 change（优先 `openspec archive` 合并 delta specs） |
 | `sdd status` | 查看阶段、迭代、场景统计、最近测试/门禁/报告 |
 | `sdd evidence <场景ID> --type e2e --result pass\|fail --artifact <文件> [--note ...]` | 登记 E2E 证据 |
-| `sdd mark-manual <场景ID> --reason "<原因>"` | 标记 manual 场景 |
+| `sdd mark-manual <场景ID> --reason "<原因>" --approved-by-user` | 标记 manual 场景（需先征得用户同意，否则脚本拒绝） |
+| `sdd doctor` | 环境自检：node 版本、config 命令、openspec CLI、chrome-devtools-mcp、双端软链、活跃 change |
 
 ### `sdd.config.json`
 
@@ -168,6 +170,14 @@ sdd-kit/
 ```bash
 node --test tests/*.test.mjs     # 运行全部测试（或 npm test）
 ```
+
+## 环境自检
+
+```bash
+sdd doctor
+```
+
+检查 node 版本、`sdd.config.json` 命令、openspec CLI、chrome-devtools-mcp、双端软链是否指向当前仓库、活跃 change 列表。error 级问题返回非零退出码；warn/info 不影响退出码。
 
 ## 已知限制
 

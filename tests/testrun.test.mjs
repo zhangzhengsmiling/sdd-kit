@@ -109,14 +109,40 @@ test('failing tests identify failed scenario and stay in testing', async () => {
   assert.equal(second.json.iteration, 2);
 });
 
-test('coverage errors fail the run even when tests pass', async () => {
+test('coverage errors fail before running tests and do not burn iterations', async () => {
   const plan = { scenarios: [PLAN.scenarios[0]] };
-  const { dir } = await prepare({ plan });
+  const { dir, base } = await prepare({ plan });
   const r = await run(['test'], dir);
   assert.equal(r.code, 1);
   assert.equal(r.json.ok, false);
-  assert.equal(r.json.stage, 'testing');
+  assert.equal(r.json.error, 'coverage_invalid');
+  assert.equal(r.json.stage, 'implementing');
+  assert.equal(r.json.iteration, 0);
   assert.ok(r.json.coverageErrors.some((e) => e.code === 'scenario_uncovered' && e.scenario === 'S2'));
+  assert.equal(fs.existsSync(path.join(base, '.sdd', 'last-run.json')), false);
+});
+
+test('spec structural errors fail before running tests', async () => {
+  const { dir, base } = await prepare();
+  fs.writeFileSync(path.join(base, 'tasks.md'), '# Tasks\n- [ ] 1. broken\n');
+  const r = await run(['test'], dir);
+  assert.equal(r.code, 1);
+  assert.equal(r.json.ok, false);
+  assert.equal(r.json.error, 'spec_invalid');
+  assert.equal(r.json.stage, 'implementing');
+  assert.equal(r.json.iteration, 0);
+  assert.ok(r.json.errors.some((e) => e.code === 'scenario_not_in_tasks'));
+  assert.equal(fs.existsSync(path.join(base, '.sdd', 'last-run.json')), false);
+});
+
+test('test is rejected before PRD approval', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-test-guard-'));
+  fs.cpSync(path.join(fixtures, 'node-ts'), dir, { recursive: true });
+  await run(['init', 'theme toggle'], dir);
+  const r = await run(['test'], dir);
+  assert.equal(r.code, 1);
+  assert.equal(r.json.error, 'invalid_stage');
+  assert.equal(r.json.stage, 'prd_draft');
 });
 
 test('exceeding max iterations blocks the change', async () => {

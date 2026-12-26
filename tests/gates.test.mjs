@@ -94,15 +94,18 @@ test('gates pass moves stage to reported', async () => {
   assert.equal(gates.ok, true);
 });
 
-test('failing gate keeps stage at gates', async () => {
+test('failing gate rolls stage back to testing and requires re-running tests', async () => {
   const { dir } = await prepare({ configPatch: (cfg) => { cfg.commands.lint = 'node -e "process.exit(1)"'; } });
   await run(['test'], dir);
   const g = await run(['gates'], dir);
   assert.equal(g.code, 1);
   assert.equal(g.json.ok, false);
-  assert.equal(g.json.stage, 'gates');
+  assert.equal(g.json.stage, 'testing');
   assert.equal(g.json.results[0].name, 'lint');
   assert.equal(g.json.results[0].ok, false);
+  const again = await run(['gates'], dir);
+  assert.equal(again.code, 1);
+  assert.equal(again.json.error, 'invalid_stage');
 });
 
 test('gates requires tests to pass first', async () => {

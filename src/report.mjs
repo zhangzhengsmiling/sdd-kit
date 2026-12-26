@@ -41,6 +41,7 @@ export function runReport(root, flags = {}) {
   lines.push(`- Iterations: ${state.iteration ?? 0}/${state.maxIterations ?? 5}`);
   lines.push(`- Generated: ${at}`);
   lines.push(`- Scenarios: total ${plan.scenarios.length}, green ${counts.green}, manual ${counts.manual}, failed ${counts.failed}, pending ${counts.pending}`);
+  if (counts.manual > 0) lines.push(`- ⚠️ Manual scenarios: ${counts.manual} 个，需用户确认其无法自动化的原因后再接受`);
   lines.push('', '## Scenarios', '', '| Scenario | Capability | Type | Tests | Status | Iterations |', '|---|---|---|---|---|---|');
   for (const s of plan.scenarios) {
     const info = scenarioInfo.get(s.id);

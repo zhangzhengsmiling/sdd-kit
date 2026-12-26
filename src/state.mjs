@@ -26,3 +26,14 @@ export function setStage(root, name, stage, extra = {}) {
   state.history = [...(state.history ?? []), { stage, at: new Date().toISOString() }];
   return writeState(root, name, state);
 }
+
+export function assertStage(state, allowed, message) {
+  if (!allowed.includes(state.stage)) {
+    const err = Object.assign(new Error(message ?? `当前阶段 ${state.stage} 不允许该操作（允许阶段: ${allowed.join(', ')}）`), {
+      code: 'invalid_stage',
+    });
+    err.stage = state.stage;
+    err.allowed = allowed;
+    throw err;
+  }
+}

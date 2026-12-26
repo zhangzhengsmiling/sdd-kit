@@ -75,6 +75,10 @@ prd_draft → awaiting_prd_approval ──人工确认──► implementing ⇄
 - 每阶段写 `.sdd/state.json`，上下文压缩后可断点续跑
 - 状态迁移仅脚本可写；`.sdd/test-plan.json` 仅允许 agent 编辑映射字段，status/iterations/evidence 由脚本维护
 - 测试命令带超时（默认 10 分钟）与输出截断
+- 阶段守卫：`sdd test` 仅允许 `implementing / testing / gates`；`evidence`、`mark-manual` 同样限实现/测试阶段
+- `sdd test` 前置校验 spec/tasks 结构与 coverage，失败直接返回 `spec_invalid` / `coverage_invalid`，不累计 iteration、不写 last-run
+- `sdd gates` 失败将阶段退回 `testing`，必须重新 `sdd test → sdd gates`
+- `sdd mark-manual` 必须带 `--approved-by-user`（需先征得用户同意），否则 `manual_not_approved`；报告中高亮 manual 数量与“需用户确认”提示
 - 无测试命令时中断并提示手填 `sdd.config.json`
 - archive：仅 `reported` 阶段可归档；openspec CLI 失败不改变状态
 
@@ -131,13 +135,15 @@ Node（package.json scripts + lockfile → pnpm/yarn/npm/bun）、Java（pom.xml
 
 ## 7. CLI 接口
 
-子命令：`init` / `validate [--submit]` / `approve` / `test [--iteration N] [--only e2e]` / `gates` / `report` / `archive [--local]` / `status` / `evidence` / `mark-manual`。
+子命令：`init` / `validate [--submit]` / `approve` / `test [--iteration N] [--only e2e]` / `gates` / `report` / `archive [--local]` / `status` / `evidence` / `mark-manual` / `doctor`。
+
+`sdd doctor` 只读环境自检：node 版本、`sdd.config.json` 与 `commands.test`、openspec CLI、chrome-devtools-mcp、双端 skill 软链是否指向当前仓库、活跃 change 列表；仅 error 级问题导致 `ok:false` 与非零退出码。
 
 所有命令输出 JSON 到 stdout，`ok` 为布尔结果；错误为 `{ ok: false, error: <code>, message }`，exit code 非 0。
 
 ## 8. 工具自身的验证
 
-1. `node:test` 单测覆盖：路径/配置/栈探测、PRD 校验、spec/tasks 解析、spec 校验与 coverage、init、approve/status、runner/testrun、evidence、gates、report/archive、assets、install、全链路 e2e（54 个测试）
+1. `node:test` 单测覆盖：路径/配置/栈探测、PRD 校验、spec/tasks 解析、spec 校验与 coverage、init、approve/status、runner/testrun、evidence、gates、report/archive、doctor、assets、install、全链路 e2e（60 个测试）
 2. fixture 项目：Node/TS（含失败模式 mock 测试）、Python、无脚本项目
 3. install.sh 在临时 HOME 验证幂等安装、旧软链清理与卸载
 4. 真实双端 dogfood：opencode 与 Claude Code 各跑通一次完整闭环（PRD/spec 确认 → 实现 → 测试 → 门禁 → 报告 → openspec 归档）

@@ -13,6 +13,7 @@ description: Spec-driven development orchestrator for opencode and Claude Code. 
 5. 不执行 `git commit` / `git push`。
 6. `sdd` 命令不可用时，提示用户运行 `bash <sdd-kit>/install.sh` 后停止。
 7. 测试细则遵循 `sdd-testing` skill（写测试前必读）。
+8. 标记 manual 前必须先向用户说明原因并征得同意，再执行 `sdd mark-manual <场景ID> --reason "..." --approved-by-user`。
 
 ## CLI 速查
 - `sdd init "<需求>" [--name slug]`（`--name` 用 2-4 个英文单词的简短 kebab-case，如 `add-multiply`）
@@ -25,7 +26,8 @@ description: Spec-driven development orchestrator for opencode and Claude Code. 
 - `sdd archive`
 - `sdd status`
 - `sdd evidence <场景ID> --type e2e --result pass|fail --artifact <文件> [--note "说明"]`
-- `sdd mark-manual <场景ID> --reason "原因"`
+- `sdd mark-manual <场景ID> --reason "原因" --approved-by-user`（需先征得用户同意）
+- `sdd doctor`（环境自检：node/config/openspec CLI/chrome-devtools-mcp/双端软链）
 - 多个活跃 change 时追加 `--change <name>`；所有命令返回 JSON，以 `ok` 字段为准。
 
 ## 阶段协议

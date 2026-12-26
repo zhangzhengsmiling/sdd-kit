@@ -2,10 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { requireConfig } from './config.mjs';
 import { resolveChange } from './change.mjs';
-import { readState, setStage } from './state.mjs';
+import { readState, setStage, assertStage } from './state.mjs';
 import { readTestPlan, writeTestPlan } from './testplan.mjs';
 import { parseSpecs } from './spec.mjs';
-import { validateCoverage } from './validate.mjs';
+import { validateCoverage, validateChange } from './validate.mjs';
 import { runCommand } from './runner.mjs';
 import { sddMetaDir } from './paths.mjs';
 
@@ -45,9 +45,33 @@ export async function runTest(root, flags = {}) {
   const config = requireConfig(root);
   const name = resolveChange(root, flags.change);
   const state = readState(root, name);
+  assertStage(state, ['implementing', 'testing', 'gates'], `当前阶段 ${state.stage} 不可运行 sdd test，需先确认 PRD（sdd approve）`);
+  const specCheck = validateChange(root, name);
+  if (!specCheck.ok) {
+    return {
+      ok: false,
+      error: 'spec_invalid',
+      message: 'spec/tasks 校验未通过，请先修正后再运行 sdd test',
+      change: name,
+      stage: state.stage,
+      iteration: state.iteration ?? 0,
+      errors: specCheck.errors,
+    };
+  }
   const plan = readTestPlan(root, name);
   const specIds = new Set(parseSpecs(root, name).scenarios.map((s) => s.id));
   const coverageErrors = validateCoverage(root, name, specIds);
+  if (coverageErrors.length > 0) {
+    return {
+      ok: false,
+      error: 'coverage_invalid',
+      message: '场景到测试/证据的映射不完整，请先补齐 test-plan 或标记 manual',
+      change: name,
+      stage: state.stage,
+      iteration: state.iteration ?? 0,
+      coverageErrors,
+    };
+  }
   const only = flags.only ?? null;
   const iteration = flags.iteration ? Number(flags.iteration) : (state.iteration ?? 0) + 1;
   const maxIterations = state.maxIterations ?? config.maxIterations ?? 5;
@@ -55,7 +79,7 @@ export async function runTest(root, flags = {}) {
   const base = { at, iteration, maxIterations, coverageErrors, only };
 
   if (only === 'e2e') {
-    const ok = coverageErrors.length === 0;
+    const ok = true;
     const run = {
       ...base,
       ok,

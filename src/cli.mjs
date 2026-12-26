@@ -8,9 +8,10 @@ import { runGates } from './gates.mjs';
 import { recordEvidence, markManual } from './evidence.mjs';
 import { runReport } from './report.mjs';
 import { runArchive } from './archive.mjs';
+import { runDoctor } from './doctor.mjs';
 
 const USAGE = `sdd <command> [args] [--flags]
-commands: init | validate | approve | test | gates | report | archive | status | evidence | mark-manual | version`;
+commands: init | validate | approve | test | gates | report | archive | status | evidence | mark-manual | doctor | version`;
 
 function parseArgs(argv) {
   const positional = [];
@@ -48,6 +49,7 @@ const HANDLERS = {
   'mark-manual': (args, flags, root) => markManual(root, args[0], flags),
   report: (args, flags, root) => runReport(root, flags),
   archive: (args, flags, root) => runArchive(root, flags),
+  doctor: (args, flags, root) => runDoctor(root, flags),
 };
 
 async function dispatch(sub, args, flags, root) {
@@ -73,7 +75,7 @@ export async function main(argv) {
     output(result);
     return result?.ok === false ? 1 : 0;
   } catch (err) {
-    output({ ok: false, error: err.code ?? 'error', message: err.message ?? String(err) });
+    output({ ok: false, error: err.code ?? 'error', message: err.message ?? String(err), ...(err.stage ? { stage: err.stage } : {}) });
     return 1;
   }
 }
