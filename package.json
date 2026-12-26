@@ -1,0 +1,22 @@
+{
+  "name": "sdd-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "sdd": "bin/sdd.mjs"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "description": "Spec-driven development orchestrator for opencode and Claude Code: PRD clarification, OpenSpec-compatible specs, TDD implementation, automated testing, gates, report and archive",
+  "keywords": [
+    "sdd",
+    "spec-driven-development",
+    "opencode",
+    "claude-code",
+    "openspec",
+    "tdd",
+    "ai-agent"
+  ]
+}
